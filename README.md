@@ -120,3 +120,14 @@ I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agen
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/nikhilSwami11/nikhilSwami11/output/snake.svg" />
   <img src="https://raw.githubusercontent.com/nikhilSwami11/nikhilSwami11/output/snake.svg" width="100%" alt="Snake eating my contribution graph" />
 </picture>
+
+## <img src="assets/h-contact.svg" width="22" alt="" /> Let's work together
+
+Hiring for a Software Engineer or AI role, or building something with AI agents? I'm always up for a good problem, whether it's a full-time role or an open-source collab.
+
+<p align="center">
+  <a href="mailto:nswami1@asu.edu"><img src="assets/link-email.svg" alt="Email me" /></a>
+  <a href="https://www.linkedin.com/in/nikhilswami11/"><img src="assets/link-linkedin.svg" alt="Connect on LinkedIn" /></a>
+</p>
+
+<img src="assets/footer.svg" width="100%" alt="Thanks for stopping by" />

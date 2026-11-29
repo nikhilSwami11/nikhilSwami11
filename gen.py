@@ -135,6 +135,39 @@ def chip_tile(label, x, y, size):
 
 
 # ---------- banner: pixel desert like the profile photo ----------
+def landscape(W, dy):
+    """Parallax mountains, desert ground and wildflowers; dy shifts the scene up."""
+    body = []
+    for cls, color, base, amp, f1, f2 in [("far", INDIGO_L, 214, 26, 0.013, 0.031), ("near", INDIGO, 232, 22, 0.021, 0.047)]:
+        cols = []
+        for x in range(-64, W + 64, 8):  # overscan so the parallax drift never shows an edge
+            top = int(base - amp * (math.sin(x * f1 + 1) * 0.6 + math.sin(x * f2) * 0.4 + 0.6)) // 8 * 8 + dy
+            cols.append(f"M{x} {top}h8V{250 + dy}h-8z")
+        body.append(f'<path class="{cls}" fill="{color}" d="{"".join(cols)}"/>')
+    body.append(f'<rect y="{244 + dy}" width="{W}" height="56" fill="{KHAKI}"/>')
+    body.append(f'<rect y="{270 + dy}" width="{W}" height="30" fill="{KHAKI_D}"/>')
+    for i in range(70):
+        x, y = (i * i * 53 + i * 211) % W // 4 * 4, 250 + dy + (i * i * 7 + i * 29) % 44 // 4 * 4
+        c = GOLD if i % 3 else CORAL
+        body.append(f'<rect class="fl" style="animation-delay:{(i % 9) * 0.35:.2f}s" x="{x}" y="{y}" width="4" height="4" fill="{c}"/>')
+    return body
+
+
+LAND_STYLE = (".far{animation:par 18s ease-in-out infinite alternate}.near{animation:par 18s ease-in-out infinite alternate-reverse}"
+              "@keyframes par{to{transform:translateX(-16px)}}"
+              ".fl{animation:fl 3.2s steps(1) infinite}@keyframes fl{50%{transform:translateY(-4px)}}")
+
+
+def footer():
+    """Closing strip that bookends the banner."""
+    W, H, dy = 960, 170, -124
+    msg = "THANKS FOR STOPPING BY"
+    body = [f'<rect width="{W}" height="{H}" fill="{SKY3}"/>', *landscape(W, dy),
+            text_px(msg, (W - width(msg, 3)) // 2, 20, 3, NAVY),
+            f'<rect x="4" y="4" width="{W - 8}" height="{H - 8}" fill="none" stroke="{NAVY}" stroke-width="8"/>']
+    return svg(W, H, "".join(body), "Thanks for stopping by", LAND_STYLE)
+
+
 def banner():
     W, H = 960, 300
     body = [f'<rect width="{W}" height="70" fill="{SKY1}"/>',
@@ -144,18 +177,7 @@ def banner():
     for i, (cx, cy, dur) in enumerate([(80, 20, 60), (420, 34, 80), (760, 14, 70)]):
         body.append(f'<g class="cloud" style="animation-duration:{dur}s;animation-delay:-{i * 17}s">'
                     f'{sprite(cloud, cx, cy, 8, {"w": "#ffffff"})}</g>')
-    for cls, color, base, amp, f1, f2 in [("far", INDIGO_L, 214, 26, 0.013, 0.031), ("near", INDIGO, 232, 22, 0.021, 0.047)]:
-        cols = []
-        for x in range(-64, W + 64, 8):  # overscan so the parallax drift never shows an edge
-            top = int(base - amp * (math.sin(x * f1 + 1) * 0.6 + math.sin(x * f2) * 0.4 + 0.6)) // 8 * 8
-            cols.append(f"M{x} {top}h8V250h-8z")
-        body.append(f'<path class="{cls}" fill="{color}" d="{"".join(cols)}"/>')
-    body.append(f'<rect y="244" width="{W}" height="56" fill="{KHAKI}"/>')
-    body.append(f'<rect y="270" width="{W}" height="30" fill="{KHAKI_D}"/>')
-    for i in range(70):
-        x, y = (i * i * 53 + i * 211) % W // 4 * 4, 250 + (i * i * 7 + i * 29) % 44 // 4 * 4
-        c = GOLD if i % 3 else CORAL
-        body.append(f'<rect class="fl" style="animation-delay:{(i % 9) * 0.35:.2f}s" x="{x}" y="{y}" width="4" height="4" fill="{c}"/>')
+    body += landscape(W, 0)
     name, px = "NIKHIL SWAMI", 9
     nx = (W - width(name, px)) // 2
     for i, ch in enumerate(name):
@@ -169,9 +191,7 @@ def banner():
     body.append(text_px(sub2, (W - width(sub2, 3)) // 2, 166, 3, INDIGO_D))
     body.append(f'<rect x="4" y="4" width="{W - 8}" height="{H - 8}" fill="none" stroke="{NAVY}" stroke-width="8"/>')
     style = (".cloud{animation:drift linear infinite}@keyframes drift{from{transform:translateX(-300px)}to{transform:translateX(1000px)}}"
-             ".far{animation:par 18s ease-in-out infinite alternate}.near{animation:par 18s ease-in-out infinite alternate-reverse}"
-             "@keyframes par{to{transform:translateX(-16px)}}"
-             ".fl{animation:fl 3.2s steps(1) infinite}@keyframes fl{50%{transform:translateY(-4px)}}"
+             + LAND_STYLE +
              ".type{animation:in .01s steps(1) both}@keyframes in{from{opacity:0}to{opacity:1}}"
              ".cur{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}")
     return svg(W, H, "".join(body), "Nikhil Swami - AI Software Engineer and Software Developer", style)
@@ -235,6 +255,7 @@ HICONS = {
     "stack": ["yyyyyyyy", "y......y", "pppppppp", "p......p", "ssssssss", "s......s", "ssssssss", "........"],
     "work": ["..pppp..", "..p..p..", "yyyyyyyy", "y......y", "yyyysyyy", "y......y", "yyyyyyyy", "........"],
     "projects": ["....y...", "...yyy..", "..yyyyy.", "yyyyyyyy", "..yyyyy.", "..y.y.y.", ".p..p..p", "........"],
+    "contact": ["yyyyyyyy", "yy....yy", "y.y..y.y", "y..yy..y", "y......y", "y......y", "yyyyyyyy", "........"],
     "stats": ["......y.", "......y.", "....y.y.", "....y.y.", "..p.y.y.", "..p.y.y.", "s.p.y.y.", "yyyyyyyy"],
 }
 
@@ -328,7 +349,7 @@ if __name__ == "__main__":
     out.mkdir(exist_ok=True)
     for old in out.glob("*.svg"):  # generated files only; user files (pdf/png) stay
         old.unlink()
-    files = {"banner.svg": banner(), "three-cs.svg": three_cs()}
+    files = {"banner.svg": banner(), "footer.svg": footer(), "three-cs.svg": three_cs()}
     files |= {f"link-{k}.svg": link_tile(*v) for k, v in LINKS.items()}
     files |= {f"h-{k}.svg": heading_icon(v) for k, v in HICONS.items()}
     files |= {"logo-sns.svg": mono_logo("S", CORAL), "logo-fraazo.svg": mono_logo("F", "#2fa36b")}
