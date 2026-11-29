@@ -292,7 +292,7 @@ def heading_icon(rows):
 # ---------- About portrait: the profile photo as floating colored dots ----------
 def portrait():
     """Photo halftone (sky to shoulders) in the photo's own colors; the Vision mask marks the person.
-    Columns of dots bob in a wave, some dots wander out of place and back, loose dots drift off the hair. Every frame is fully drawn, so a still is never blank.
+    Columns of dots bob in a wave, loose dots drift off the hair. Every frame is fully drawn, so a still is never blank.
     GitHub shows README SVGs as plain images, so hover effects are impossible; motion is self-running."""
     from PIL import Image, ImageFilter
     src, mask = ROOT / "logos" / "portrait-src.jpg", ROOT / "logos" / "portrait-mask.png"
@@ -309,7 +309,7 @@ def portrait():
     C = rgb.resize((N, N), Image.LANCZOS)
     step = S / N
     g, mm = L.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
-    cols, edge, roam = [[] for _ in range(BANDS)], [], [[] for _ in range(16)]
+    cols, edge, dots = [[] for _ in range(BANDS)], [], []
     for r in range(N):
         for c in range(N):
             person = mm.getpixel((c, r)) >= 77
@@ -320,28 +320,32 @@ def portrait():
             col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), min(1, b_ * 1.05)))
             x, y = pad + (c + .5) * step, pad + (r + .5) * step
             dot = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>'
-            h = (r * 73856093 ^ c * 19349663) % 1000  # deterministic pick
-            (roam[h % 16] if h < (90 if person else 160) else cols[c * BANDS // N]).append(dot)  # some dots wander off and back; fewer on the face
+            cols[c * BANDS // N].append(dot)
+            dots.append((round(x, 1), round(y, 1), round(rad, 2), col))
             if person and v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
                 edge.append((x, y, col))  # top silhouette: where loose dots lift off
     W = S + 2 * pad
     body = []  # no backdrop: the dots sit straight on the page
     for i, band in enumerate(cols):
         body.append(f'<g class="fl" style="animation-delay:-{i * .14:.2f}s">{"".join(band)}</g>')
-    roam_css = ""
-    for j, grp in enumerate(roam):
-        a = j * 2.39996  # golden-angle spread of directions
-        dx, dy = 9 * math.cos(a), 9 * math.sin(a)
-        roam_css += (f".r{j}{{animation:r{j} {6 + j % 5}s ease-in-out infinite;animation-delay:-{j * .9:.1f}s}}"
-                     f"@keyframes r{j}{{0%,62%,100%{{transform:none}}80%{{transform:translate({dx:.1f}px,{dy:.1f}px)}}}}")
-        body.append(f'<g class="r{j}">{"".join(grp)}</g>')
     for k, (x, y, col) in enumerate(edge[:: max(1, len(edge) // 22)]):
         body.append(f'<circle class="pt" style="animation-delay:-{k * .7 % 6:.1f}s;animation-duration:{5 + k % 4}s" '
                     f'cx="{x:.1f}" cy="{y:.1f}" r="{1.2 + k % 3 * .5:.1f}" fill="{col}"/>')
-    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translate(1.5px,-3px)}}" + roam_css +
+    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-1.5px)}}"
              ".pt{opacity:0;animation:pt linear infinite}"
              "@keyframes pt{0%{opacity:0;transform:none}15%{opacity:.9}100%{opacity:0;transform:translate(6px,-34px)}}")
+    portrait.dots, portrait.size = dots, W  # reused by the hover page
     return svg(W, W, "".join(body), "Portrait of Nikhil Swami in the desert, drawn in floating colored dots", style, crisp=False)
+
+
+def hover_page():
+    """docs/index.html: the same dots on a canvas; they scatter away from the cursor or finger and spring back.
+    GitHub README images cannot react to hover, so the README portrait links here (GitHub Pages)."""
+    import json
+    data = json.dumps(portrait.dots, separators=(",", ":"))
+    html = (ROOT / "hover.template.html").read_text().replace("/*DOTS*/[]", data).replace("/*SIZE*/0", str(portrait.size))
+    (ROOT / "docs").mkdir(exist_ok=True)
+    (ROOT / "docs" / "index.html").write_text(html)
 
 
 REPO = ["yyyyyyy.", "y.....y.", "y.sss.y.", "y.....y.", "y.sss.y.", "y.....y.", "yyyyyyy.", ".y.y...."]
@@ -442,6 +446,7 @@ if __name__ == "__main__":
     files |= {f"h-{k}.svg": heading_icon(v) for k, v in HICONS.items()}
     if (ROOT / "logos" / "portrait-src.jpg").exists():
         files["portrait.svg"] = portrait()
+        hover_page()
     files |= {"logo-sns.svg": mono_logo("S", CORAL), "logo-fraazo.svg": mono_logo("F", "#2fa36b")}
     for key in ("onsite", "nowfloats", "sns", "fraazo"):
         src = ROOT / "logos" / f"{key}.png"
