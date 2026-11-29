@@ -1,0 +1,6 @@
+.DS_Store
+# private: resume has phone + email, photo is a working reference
+assets/*.pdf
+assets/*.png
+preview.html
+.impeccable/
