@@ -292,9 +292,8 @@ def heading_icon(rows):
 # ---------- About portrait: the profile photo as floating colored dots ----------
 def portrait():
     """Photo halftone (sky to shoulders) in the photo's own colors; the Vision mask marks the person.
-    A demo cursor glides across the sky and background dots part around it (README images cannot
-    react to a real cursor; the real hover lives on the GitHub Pages version).
-    Columns of dots bob in a wave, loose dots drift off the hair. Every frame is fully drawn, so a still is never blank.
+    Background dots float and breathe in staggered groups; the person stays perfectly still.
+    Every frame is fully drawn, so a still is never blank.
     GitHub shows README SVGs as plain images, so hover effects are impossible; motion is self-running."""
     from PIL import Image, ImageFilter
     src, mask = ROOT / "logos" / "portrait-src.jpg", ROOT / "logos" / "portrait-mask.png"
@@ -303,58 +302,40 @@ def portrait():
     m = Image.open(mask).convert("L").resize(rgb.size, Image.LANCZOS)
     box = (90, 0, 410, 320)  # zoomed: sky down to the shoulders, raised arm included
     rgb = rgb.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
-    L = rgb.convert("L")
     m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
-    inside = sorted(L.getpixel((x, y)) for y in range(0, L.height, 3) for x in range(0, L.width, 3) if m.getpixel((x, y)) > 128)
-    lo, hi = inside[len(inside) // 50], inside[-len(inside) // 100]
-    N, S, pad, BANDS = 80, 320, 20, 40
+    N, S, pad = 80, 320, 20
     C = rgb.resize((N, N), Image.LANCZOS)
     step = S / N
-    g, mm = L.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
-    cols, edge, dots = [{} for _ in range(BANDS)], [], []
-    path_y, T, SWEEP = pad + .2 * S, 9, .6  # demo cursor glides across the sky every T seconds
+    mm = m.resize((N, N), Image.LANCZOS)
+    still, groups, dots = [], [[] for _ in range(12)], []
     for r in range(N):
         for c in range(N):
             person = mm.getpixel((c, r)) >= 77
-            v = max(0, min(1, (g.getpixel((c, r)) - lo) / (hi - lo)))
             rad = .46 * step if person else .42 * step  # the person reads a touch denser than the scene
             h_, s_, b_ = colorsys.rgb_to_hsv(*(ch / 255 for ch in C.getpixel((c, r))))
-            # the photo's own color; only the black sweater gets lifted so it shows on black
             col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), min(1, b_ * 1.05)))
             x, y = pad + (c + .5) * step, pad + (r + .5) * step
-            dot = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>'
-            near = not person and abs(y - path_y) < 56  # background dots the demo cursor brushes past
-            key = (("u" if y < path_y else "d") + str(0 if abs(y - path_y) < 18 else 1 if abs(y - path_y) < 34 else 2)) if near else "-"
-            cols[c * BANDS // N].setdefault(key, []).append(dot)
             dots.append((round(x, 1), round(y, 1), round(rad, 2), col, int(person)))  # person dots stay put on hover
-            if person and v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
-                edge.append((x, y, col))  # top silhouette: where loose dots lift off
+            if person:
+                still.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
+            else:  # background: scattered into groups that float and breathe out of step with each other
+                h = (r * 73856093 ^ c * 19349663) % 997
+                groups[h % 12].append(f'<circle class="b" cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
     W = S + 2 * pad
     body = []  # no backdrop: the dots sit straight on the page
-    for i, band in enumerate(cols):
-        bx = pad + (i + .5) * S / BANDS
-        delay = (bx + 10) / (W + 20) * SWEEP * T  # when the cursor reaches this column
-        inner = "".join(f'<g class="p{k}" style="animation-delay:{delay:.2f}s">{"".join(d)}</g>' if k != "-" else "".join(d)
-                        for k, d in band.items())
-        body.append(f'<g class="fl" style="animation-delay:-{i * .14:.2f}s">{inner}</g>')
-    arrow = ["k.......", "kk......", "kwk.....", "kwwk....", "kwwwk...", "kwwwwk..", "kwwkkk..", "kk.kwk..", "k...kk.."]
-    body.append(f'<g class="cursor"><g transform="translate(-2 {path_y - 2:.0f})">{sprite(arrow, 0, 0, 2, {"k": "#0b0d1f", "w": "#ffffff"})}</g></g>')
-    for k, (x, y, col) in enumerate(edge[:: max(1, len(edge) // 22)]):
-        body.append(f'<circle class="pt" style="animation-delay:-{k * .7 % 6:.1f}s;animation-duration:{5 + k % 4}s" '
-                    f'cx="{x:.1f}" cy="{y:.1f}" r="{1.2 + k % 3 * .5:.1f}" fill="{col}"/>')
-    push = ""
-    for side, sign in (("u", -1), ("d", 1)):
-        for b, amt in enumerate((10, 6, 3)):
-            push += (f".p{side}{b}{{animation:p{side}{b} {T}s ease-out infinite}}"
-                     f"@keyframes p{side}{b}{{0%,10%,100%{{transform:none}}3%{{transform:translate({amt * .3:.1f}px,{sign * amt}px)}}}}")
-    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-1.5px)}}" + push +
-             f".cursor{{animation:cu {T}s linear infinite}}"
-             f"@keyframes cu{{0%{{transform:translateX(-10px);opacity:1}}{SWEEP * 100:.0f}%{{transform:translateX({W + 10}px);opacity:1}}"
-             f"{SWEEP * 100 + .1:.1f}%,100%{{opacity:0;transform:translateX({W + 10}px)}}}}"
-             ".pt{opacity:0;animation:pt linear infinite}"
-             "@keyframes pt{0%{opacity:0;transform:none}15%{opacity:.9}100%{opacity:0;transform:translate(6px,-34px)}}")
+    css = (".b{transform-box:fill-box;transform-origin:center}")
+    for j, grp in enumerate(groups):
+        a = j * 2.39996  # golden-angle spread of drift directions
+        dx, dy = 2.2 * math.cos(a), 2.2 * math.sin(a)
+        dur, br = 6 + j % 5, 5 + j % 4
+        css += (f".f{j}{{animation:f{j} {dur}s ease-in-out infinite;animation-delay:-{j * .8:.1f}s}}"
+                f"@keyframes f{j}{{50%{{transform:translate({dx:.1f}px,{dy:.1f}px)}}}}"
+                f".f{j} .b{{animation:br {br}s ease-in-out infinite;animation-delay:-{j * .55:.2f}s}}")
+        body.append(f'<g class="f{j}">{"".join(grp)}</g>')
+    body.append("".join(still))  # the person, drawn last and never animated
+    style = css + "@keyframes br{0%,100%{transform:scale(.72);opacity:.7}50%{transform:scale(1.08);opacity:1}}"
     portrait.dots, portrait.size = dots, W  # reused by the hover page
-    return svg(W, W, "".join(body), "Portrait of Nikhil Swami in the desert, drawn in floating colored dots", style, crisp=False)
+    return svg(W, W, "".join(body), "Portrait of Nikhil Swami in the desert, drawn in colored dots that float and breathe", style, crisp=False)
 
 
 def hover_page():
