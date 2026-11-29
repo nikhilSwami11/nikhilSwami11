@@ -23,11 +23,11 @@
 <script>
 const DOTS = /*DOTS*/[];   // [x, y, r, color] in SVG units, filled in by gen.py
 const SIZE = /*SIZE*/0;
-const RADIUS = 48, PUSH = 26, SPRING = 0.2, DAMP = 0.6, SNAP = 2, FPS = 24;  // simple, a little retro: short push, quick snap back, stepped motion
+const RADIUS = 50, PUSH = 18, EASE = 0.15;  // simple: dots slide out of the way and ease straight back, no bounce
 
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pts = DOTS.map(([x, y, r, c]) => ({ hx: x, hy: y, x, y, vx: 0, vy: 0, r, c }));
+const pts = DOTS.map(([x, y, r, c]) => ({ hx: x, hy: y, x, y, r, c }));
 let mx = -1e9, my = -1e9, dpr = 1;
 
 function resize() {
@@ -43,24 +43,20 @@ function pointer(e) {
 }
 function leave() { mx = my = -1e9; }
 
-let last = 0;
-function frame(t) {
+function frame() {
   requestAnimationFrame(frame);
-  if (t - last < 1000 / FPS) return;  // fewer frames on purpose: a choppier, pixel-game feel
-  last = t;
   ctx.clearRect(0, 0, SIZE, SIZE);
   for (const p of pts) {
-    const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
-    if (!still && d2 < RADIUS * RADIUS) {
-      const d = Math.sqrt(d2) || 1, f = (1 - d / RADIUS) * PUSH * 0.12;
-      p.vx += dx / d * f; p.vy += dy / d * f;
+    let tx = p.hx, ty = p.hy;  // where the dot wants to be: home, or pushed off the cursor
+    const dx = p.hx - mx, dy = p.hy - my, d = Math.hypot(dx, dy);
+    if (!still && d < RADIUS) {
+      const k = (1 - d / RADIUS) * PUSH / (d || 1);
+      tx += dx * k; ty += dy * k;
     }
-    p.vx = (p.vx + (p.hx - p.x) * SPRING) * DAMP;
-    p.vy = (p.vy + (p.hy - p.y) * SPRING) * DAMP;
-    p.x += p.vx; p.y += p.vy;
+    p.x += (tx - p.x) * EASE;
+    p.y += (ty - p.y) * EASE;
     ctx.fillStyle = p.c;
-    const sx = Math.round(p.x / SNAP) * SNAP, sy = Math.round(p.y / SNAP) * SNAP;  // dots jump in small steps instead of gliding
-    ctx.beginPath(); ctx.arc(sx, sy, p.r, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.2832); ctx.fill();
   }
 }
 
