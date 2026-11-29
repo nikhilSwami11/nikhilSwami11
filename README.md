@@ -7,7 +7,7 @@
   <a href="https://github.com/nikhilSwami11/ns_portfolio"><img src="assets/link-portfolio.svg" alt="Portfolio" /></a>
 </p>
 
-## <img src="assets/h-about.svg" width="26" alt="" /> About me
+## <img src="assets/h-about.svg" width="22" alt="" /> About me
 
 <img src="assets/portrait.svg" align="right" width="230" alt="Halftone portrait of Nikhil Swami" />
 
@@ -22,7 +22,7 @@ Open to Software Engineer and AI roles
 
 <p align="center"><img src="assets/three-cs.svg" width="460" alt="The 3 C's in my life: coffee, code, Claude. Then I play." /></p>
 
-## <img src="assets/h-skills.svg" width="26" alt="" /> Skills
+## <img src="assets/h-skills.svg" width="22" alt="" /> Skills
 
 <!-- stack:start -->
 <table>
@@ -49,7 +49,7 @@ Open to Software Engineer and AI roles
 </table>
 <!-- stack:end -->
 
-## <img src="assets/h-work.svg" width="26" alt="" /> Worked at
+## <img src="assets/h-work.svg" width="22" alt="" /> Worked at
 
 <table>
   <tr>
@@ -60,7 +60,7 @@ Open to Software Engineer and AI roles
   </tr>
 </table>
 
-## <img src="assets/h-projects.svg" width="26" alt="" /> Projects
+## <img src="assets/h-projects.svg" width="22" alt="" /> Projects
 
 <table>
   <tr>
@@ -127,7 +127,7 @@ Streams <b>1M+ taxi trips</b> through Kafka into Neo4j on Kubernetes, then finds
   <img src="https://raw.githubusercontent.com/nikhilSwami11/nikhilSwami11/output/snake.svg" width="100%" alt="Snake eating my contribution graph" />
 </picture>
 
-## <img src="assets/h-contact.svg" width="26" alt="" /> Let's work together
+## <img src="assets/h-contact.svg" width="22" alt="" /> Let's work together
 
 Hiring for a Software Engineer or AI role, or building something with AI agents? I'm always up for a good problem, whether it's a full-time role or an open-source collab.
 
