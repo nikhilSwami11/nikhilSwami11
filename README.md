@@ -9,7 +9,7 @@
 
 ## <img src="assets/h-about.svg" width="22" alt="" /> About me
 
-<a href="https://nikhilswami11.github.io/nikhilSwami11/" title="Open the interactive portrait"><img src="assets/portrait.svg" align="right" width="230" alt="Portrait of Nikhil Swami in colored dots. Click to open the interactive version." /></a>
+<a href="https://nikhilswami11.github.io/nikhilSwami11/" title="Open the interactive portrait"><img src="assets/portrait.svg" align="right" width="300" alt="Portrait of Nikhil Swami in colored dots. Click to open the interactive version." /></a>
 
 I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agents** and automating anything I have to do twice.
 

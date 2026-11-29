@@ -303,37 +303,68 @@ def portrait():
     box = (90, 0, 410, 320)  # zoomed: sky down to the shoulders, raised arm included
     rgb = rgb.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
     m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
-    N, S, pad = 80, 320, 20
+    N, S, pad = 80, 320, 64  # wide pad: the cloud spills past the photo edge
     C = rgb.resize((N, N), Image.LANCZOS)
     step = S / N
     mm = m.resize((N, N), Image.LANCZOS)
+    def color(px, lift):
+        h_, s_, b_ = colorsys.rgb_to_hsv(*(ch / 255 for ch in px))
+        if b_ < .2:  # near-black: hue is noise there, so lift toward the photo's navy instead of random tints
+            h_, s_ = .64, .45
+        return "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), max(min(1, b_ * 1.1), lift)))
+
     still, groups, dots = [], [[] for _ in range(12)], []
+    # the person: a steady grid; dark sweater and hair lifted so the portrait is not a black block
     for r in range(N):
         for c in range(N):
-            person = mm.getpixel((c, r)) >= 77
-            rad = .46 * step if person else .42 * step  # the person reads a touch denser than the scene
-            h_, s_, b_ = colorsys.rgb_to_hsv(*(ch / 255 for ch in C.getpixel((c, r))))
-            col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), min(1, b_ * 1.05)))
-            x, y = pad + (c + .5) * step, pad + (r + .5) * step
-            dots.append((round(x, 1), round(y, 1), round(rad, 2), col, int(person)))  # person dots stay put on hover
-            if person:
-                still.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
-            else:  # background: scattered into groups that float and breathe out of step with each other
-                h = (r * 73856093 ^ c * 19349663) % 997
-                groups[h % 12].append(f'<circle class="b" cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
+            if mm.getpixel((c, r)) >= 77:
+                x, y, col = pad + (c + .5) * step, pad + (r + .5) * step, color(C.getpixel((c, r)), .34)
+                fade = min(1, (N - r) / 14)  # the body dissolves toward the bottom instead of a hard cut
+                if fade < 1 and (r * 73856093 ^ c * 19349663) % 100 >= fade * 100:
+                    continue
+                op = f' fill-opacity="{fade:.2f}"' if fade < 1 else ""
+                still.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{.46 * step:.1f}" fill="{col}"{op}/>')
+                dots.append((round(x, 1), round(y, 1), round(.46 * step, 2), col, 1))
+    # the background: a looser, denser, round cloud that spills past the photo edge and fades out
+    cx = cy = pad + S / 2
+    R, sp = S * .66, step * .82
+    k = 0
+    for gy in range(int(-R / sp), int(R / sp) + 1):
+        for gx in range(int(-R / sp), int(R / sp) + 1):
+            k += 1
+            h = (gx * 73856093 ^ gy * 19349663) % 9973
+            x = cx + gx * sp + (h % 7 - 3) * .35  # jitter so it reads as loose, not a grid
+            y = cy + gy * sp + (h // 7 % 7 - 3) * .35
+            d = math.hypot(x - cx, y - cy) / R
+            if d > 1:
+                continue
+            c = min(N - 1, max(0, int((x - pad) / step)))
+            r = min(N - 1, max(0, int((y - pad) / step)))
+            inside = pad <= x <= pad + S and pad <= y <= pad + S
+            if mm.getpixel((c, r)) >= 77 and (inside or y > pad + S):
+                continue  # the person is drawn on its own grid; nothing dark spills below it
+            fade = 1 if d < .72 else max(0, 1 - (d - .72) / .28)  # soft round edge
+            if fade < .08 or (fade < .6 and h % 3 == 0):
+                continue  # thin out near the rim
+            col = color(C.getpixel((c, r)), 0)
+            rad = .4 * step * (.55 + .45 * fade)
+            op = f' fill-opacity="{fade:.2f}"' if fade < 1 else ""
+            groups[h % 12].append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.1f}" fill="{col}"{op}/>')
+            dots.append((round(x, 1), round(y, 1), round(rad, 2), col, 0))
     W = S + 2 * pad
-    body = []  # no backdrop: the dots sit straight on the page
-    css = (".b{transform-box:fill-box;transform-origin:center}")
+    css = (f".cloud{{transform-origin:{cx:.0f}px {cy:.0f}px;animation:breath 7s ease-in-out infinite}}"
+           "@keyframes breath{0%,100%{transform:scale(.97)}50%{transform:scale(1.04)}}")
+    layers = []
     for j, grp in enumerate(groups):
         a = j * 2.39996  # golden-angle spread of drift directions
-        dx, dy = 2.2 * math.cos(a), 2.2 * math.sin(a)
-        dur, br = 6 + j % 5, 5 + j % 4
-        css += (f".f{j}{{animation:f{j} {dur}s ease-in-out infinite;animation-delay:-{j * .8:.1f}s}}"
-                f"@keyframes f{j}{{50%{{transform:translate({dx:.1f}px,{dy:.1f}px)}}}}"
-                f".f{j} .b{{animation:br {br}s ease-in-out infinite;animation-delay:-{j * .55:.2f}s}}")
-        body.append(f'<g class="f{j}">{"".join(grp)}</g>')
-    body.append("".join(still))  # the person, drawn last and never animated
-    style = css + "@keyframes br{0%,100%{transform:scale(.72);opacity:.7}50%{transform:scale(1.08);opacity:1}}"
+        dx, dy = 6 * math.cos(a), 6 * math.sin(a)
+        css += (f".f{j}{{animation:f{j} {5 + j % 4}s ease-in-out infinite,gl {4 + j % 3}s ease-in-out infinite;"
+                f"animation-delay:-{j * .7:.1f}s,-{j * .45:.2f}s}}"
+                f"@keyframes f{j}{{50%{{transform:translate({dx:.1f}px,{dy:.1f}px)}}}}")
+        layers.append(f'<g class="f{j}">{"".join(grp)}</g>')
+    css += "@keyframes gl{0%,100%{opacity:.55}50%{opacity:1}}"
+    body = [f'<g class="cloud">{"".join(layers)}</g>', "".join(still)]  # the person on top, never animated
+    style = css
     portrait.dots, portrait.size = dots, W  # reused by the hover page
     return svg(W, W, "".join(body), "Portrait of Nikhil Swami in the desert, drawn in colored dots that float and breathe", style, crisp=False)
 
