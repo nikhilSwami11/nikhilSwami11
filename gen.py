@@ -289,10 +289,10 @@ def heading_icon(rows):
     return svg(24, 24, sprite(rows, 0, 0, 3, {"y": GOLD, "p": CORAL, "s": INDIGO_L}), "")
 
 
-# ---------- About portrait: the profile photo rebuilt in pixels ----------
+# ---------- About portrait: the profile photo as floating dots on black ----------
 def portrait():
-    """Person-only pixel portrait (macOS Vision mask) on a pixel panel.
-    Pixels build in, scattered top to bottom, then the brightest ones twinkle.
+    """Person-only halftone (macOS Vision mask) on black. Columns of dots bob in a slow wave
+    and a few loose dots drift up off the shoulders. Every frame is fully drawn, so a still is never blank.
     GitHub shows README SVGs as plain images, so hover effects are impossible; motion is self-running."""
     from PIL import Image, ImageFilter
     src, mask = ROOT / "logos" / "portrait-src.jpg", ROOT / "logos" / "portrait-mask.png"
@@ -303,31 +303,32 @@ def portrait():
     m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
     inside = sorted(L.getpixel((x, y)) for y in range(0, L.height, 3) for x in range(0, L.width, 3) if m.getpixel((x, y)) > 128)
     lo, hi = inside[len(inside) // 50], inside[-len(inside) // 100]
-    N, cell, u = 76, 4, 4
-    pad = 4 * u
+    N, S, pad, BANDS = 80, 320, 20, 16
+    step = S / N
     g, mm = L.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
-    ramp = ["#262c58", INDIGO_D, INDIGO, "#9a5a4a", CORAL, GOLD, "#ffe08a"]  # sweater/hair, warm shadow, lit face
-    groups, sparkle = [[] for _ in range(48)], []
+    cols, edge = [[] for _ in range(BANDS)], []
     for r in range(N):
         for c in range(N):
-            if mm.getpixel((c, r)) < 100:
+            if mm.getpixel((c, r)) < 77:
                 continue
             v = max(0, min(1, (g.getpixel((c, r)) - lo) / (hi - lo)))
-            col = ramp[min(6, int(v ** 1.25 * 7))]
-            rect = f'<rect x="{pad + c * cell}" y="{pad + r * cell}" width="{cell}" height="{cell}" fill="{col}"/>'
-            h = (r * 73856093 ^ c * 19349663) % 1000  # deterministic scatter
-            gi = min(47, int(r / N * 30) + h % 18)  # mostly top-down, scattered
-            (sparkle if v > .9 and h % 7 == 0 else groups[gi]).append((gi, rect))
-    W = N * cell + 2 * pad
-    body = [pixel_panel(0, 0, W, W, u, c={**PANEL, "base": NAVY, "light": "#262c58"})]
-    for i, grp in enumerate(groups):
-        body.append(f'<g class="in" style="animation-delay:{i * .05:.2f}s">{"".join(r for _, r in grp)}</g>')
-    for k, (gi, rect) in enumerate(sparkle):
-        d = gi * .05
-        body.append(f'<g class="in tw" style="animation-delay:{d:.2f}s,{d + 3 + k % 5 * .4:.2f}s">{rect}</g>')
-    style = (".in{animation:in .35s steps(3) both}@keyframes in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}"
-             ".tw{animation:in .35s steps(3) both,tw 2.4s steps(2) infinite}@keyframes tw{50%{opacity:.35}}")
-    return svg(W + u, W + u, "".join(body), "Pixel portrait of Nikhil Swami", style)
+            rad = (0.16 + 0.84 * v ** 0.9) * step * 0.52
+            col = "#ffe08a" if v > .72 else GOLD if v > .5 else CORAL if v > .3 else INDIGO_L if v > .15 else INDIGO
+            x, y = pad + (c + .5) * step, pad + (r + .5) * step
+            cols[c * BANDS // N].append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
+            if v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
+                edge.append((x, y, col))  # top silhouette: where loose dots lift off
+    W = S + 2 * pad
+    body = [f'<rect width="{W}" height="{W}" rx="18" fill="#000"/>']
+    for i, band in enumerate(cols):
+        body.append(f'<g class="fl" style="animation-delay:-{i * .35:.2f}s">{"".join(band)}</g>')
+    for k, (x, y, col) in enumerate(edge[:: max(1, len(edge) // 22)]):
+        body.append(f'<circle class="pt" style="animation-delay:-{k * .7 % 6:.1f}s;animation-duration:{5 + k % 4}s" '
+                    f'cx="{x:.1f}" cy="{y:.1f}" r="{1.2 + k % 3 * .5:.1f}" fill="{col}"/>')
+    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-3px)}}"
+             ".pt{opacity:0;animation:pt linear infinite}"
+             "@keyframes pt{0%{opacity:0;transform:none}15%{opacity:.9}100%{opacity:0;transform:translate(6px,-34px)}}")
+    return svg(W, W, "".join(body), "Portrait of Nikhil Swami drawn in floating dots", style, crisp=False)
 
 
 REPO = ["yyyyyyy.", "y.....y.", "y.sss.y.", "y.....y.", "y.sss.y.", "y.....y.", "yyyyyyy.", ".y.y...."]
