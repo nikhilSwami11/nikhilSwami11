@@ -289,9 +289,9 @@ def heading_icon(rows):
     return svg(24, 24, sprite(rows, 0, 0, 3, {"y": GOLD, "p": CORAL, "s": INDIGO_L}), "")
 
 
-# ---------- About portrait: the profile photo as floating dots on black ----------
+# ---------- About portrait: the profile photo as floating colored dots ----------
 def portrait():
-    """Person-only halftone (macOS Vision mask) on black. Columns of dots bob in a slow wave
+    """Whole-photo halftone in the photo's own colors; the Vision mask marks the person. Columns of dots bob in a slow wave
     and a few loose dots drift up off the shoulders. Every frame is fully drawn, so a still is never blank.
     GitHub shows README SVGs as plain images, so hover effects are impossible; motion is self-running."""
     from PIL import Image, ImageFilter
@@ -299,41 +299,40 @@ def portrait():
     import colorsys
     rgb = Image.open(src).convert("RGB")
     m = Image.open(mask).convert("L").resize(rgb.size, Image.LANCZOS)
-    box = (70, 50, 420, 400)  # head and shoulders in the 460px avatar
+    box = (0, 0, 460, 460)  # the whole photo: sky, mountains, flowers and person
     rgb = rgb.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
     L = rgb.convert("L")
     m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
     inside = sorted(L.getpixel((x, y)) for y in range(0, L.height, 3) for x in range(0, L.width, 3) if m.getpixel((x, y)) > 128)
     lo, hi = inside[len(inside) // 50], inside[-len(inside) // 100]
-    N, S, pad, BANDS = 80, 320, 20, 16
+    N, S, pad, BANDS = 80, 320, 20, 40
     C = rgb.resize((N, N), Image.LANCZOS)
     step = S / N
     g, mm = L.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
     cols, edge = [[] for _ in range(BANDS)], []
     for r in range(N):
         for c in range(N):
-            if mm.getpixel((c, r)) < 77:
-                continue
+            person = mm.getpixel((c, r)) >= 77
             v = max(0, min(1, (g.getpixel((c, r)) - lo) / (hi - lo)))
-            rad = (0.62 + 0.38 * v) * step * 0.5
+            rad = .46 * step if person else .42 * step  # the person reads a touch denser than the scene
             h_, s_, b_ = colorsys.rgb_to_hsv(*(ch / 255 for ch in C.getpixel((c, r))))
             # the photo's own color; only the black sweater gets lifted so it shows on black
-            col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), max(min(1, b_ * 1.18), .28)))
+            col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), min(1, b_ * 1.05)))
             x, y = pad + (c + .5) * step, pad + (r + .5) * step
             cols[c * BANDS // N].append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
-            if v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
+            if person and v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
                 edge.append((x, y, col))  # top silhouette: where loose dots lift off
     W = S + 2 * pad
-    body = [f'<rect width="{W}" height="{W}" rx="18" fill="#000"/>']
+    body = []  # no backdrop: the dots sit straight on the page
     for i, band in enumerate(cols):
-        body.append(f'<g class="fl" style="animation-delay:-{i * .35:.2f}s">{"".join(band)}</g>')
+        body.append(f'<g class="fl" style="animation-delay:-{i * .14:.2f}s">{"".join(band)}</g>')
     for k, (x, y, col) in enumerate(edge[:: max(1, len(edge) // 22)]):
         body.append(f'<circle class="pt" style="animation-delay:-{k * .7 % 6:.1f}s;animation-duration:{5 + k % 4}s" '
                     f'cx="{x:.1f}" cy="{y:.1f}" r="{1.2 + k % 3 * .5:.1f}" fill="{col}"/>')
-    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-3px)}}"
+    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-1.5px)}}"
              ".pt{opacity:0;animation:pt linear infinite}"
              "@keyframes pt{0%{opacity:0;transform:none}15%{opacity:.9}100%{opacity:0;transform:translate(6px,-34px)}}")
-    return svg(W, W, "".join(body), "Portrait of Nikhil Swami drawn in floating dots", style, crisp=False)
+    return svg(W, W, "".join(body), "Portrait of Nikhil Swami in the desert, drawn in floating colored dots", style, crisp=False)
 
 
 REPO = ["yyyyyyy.", "y.....y.", "y.sss.y.", "y.....y.", "y.sss.y.", "y.....y.", "yyyyyyy.", ".y.y...."]
