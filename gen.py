@@ -121,19 +121,6 @@ def icon(slug, x, y, size, uid):
     return inner.replace("<svg ", f'<svg x="{x}" y="{y}" width="{size}" height="{size}" ', 1)
 
 
-def chip_tile(label, x, y, size):
-    """Text tile in the same shape as an icon tile, for tech without an icon."""
-    lines = label.split(" ")
-    px = 2
-    body = f'<rect x="{x}" y="{y}" width="{size}" height="{size}" rx="{size * 60 // 256}" fill="{NAVY2}"/>'
-    total = len(lines) * 7 * px + (len(lines) - 1) * 4
-    for i, ln in enumerate(lines):
-        while width(ln, px) > size - 8 and px > 1:
-            px -= 1
-        body += text_px(ln, x + (size - width(ln, px)) // 2, y + (size - total) // 2 + i * (7 * px + 4), px, GOLD)
-    return body
-
-
 # ---------- banner: pixel desert like the profile photo ----------
 def landscape(W, dy):
     """Parallax mountains, desert ground and wildflowers; dy shifts the scene up."""
@@ -158,58 +145,118 @@ LAND_STYLE = (".far{animation:par 18s ease-in-out infinite alternate}.near{anima
               ".fl{animation:fl 3.2s steps(1) infinite}@keyframes fl{50%{transform:translateY(-4px)}}")
 
 
-def footer():
-    """Closing strip that bookends the banner."""
-    W, H, dy = 960, 170, -124
-    msg = "THANKS FOR STOPPING BY"
-    body = [f'<rect width="{W}" height="{H}" fill="{SKY3}"/>', *landscape(W, dy),
-            text_px(msg, (W - width(msg, 3)) // 2, 20, 3, NAVY),
-            f'<rect x="4" y="4" width="{W - 8}" height="{H - 8}" fill="none" stroke="{NAVY}" stroke-width="8"/>']
-    return svg(W, H, "".join(body), "Thanks for stopping by", LAND_STYLE)
+# ---------- glass system ----------
+SANS = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 
 
+def glass_defs(shadow=True):
+    """Shared gradients for frosted-glass surfaces. Ids are per-file, so reuse is safe."""
+    d = ('<linearGradient id="gBase" x1="0" y1="0" x2="0" y2="1">'
+         f'<stop offset="0" stop-color="{NAVY2}"/><stop offset="1" stop-color="{NAVY}"/></linearGradient>'
+         '<linearGradient id="gGloss" x1="0" y1="0" x2="0" y2="1">'
+         '<stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".45" stop-color="#fff" stop-opacity=".04"/>'
+         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+         '<linearGradient id="gEdge" x1="0" y1="0" x2="0" y2="1">'
+         '<stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity=".06"/></linearGradient>'
+         '<linearGradient id="gSheen" x1="0" y1="0" x2="1" y2="0">'
+         '<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".22"/>'
+         '<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>')
+    if shadow:
+        d += ('<filter id="fShadow" x="-20%" y="-20%" width="140%" height="160%">'
+              '<feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#05060f" flood-opacity=".45"/></filter>')
+    return d
+
+
+def glass_rect(x, y, w, h, r, shadow=True):
+    """Dark glass panel: gradient body, top gloss, light edge."""
+    f = ' filter="url(#fShadow)"' if shadow else ""
+    return (f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="url(#gBase)"{f}/>'
+            f'<rect x="{x}" y="{y}" width="{w}" height="{h * .55:.1f}" rx="{r}" fill="url(#gGloss)"/>'
+            f'<rect x="{x + .75}" y="{y + .75}" width="{w - 1.5}" height="{h - 1.5}" rx="{r - .75}" fill="none" stroke="url(#gEdge)" stroke-width="1.5"/>')
+
+
+def sheen(x, y, w, h, r, dur=7):
+    """A soft light band that glides across a panel now and then."""
+    return (f'<clipPath id="cSheen"><rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}"/></clipPath>'
+            f'<g clip-path="url(#cSheen)"><rect class="sheen" style="animation-duration:{dur}s" x="{x - w * .6:.0f}" y="{y}" '
+            f'width="{w * .45:.0f}" height="{h}" fill="url(#gSheen)" transform="skewX(-20)"/></g>')
+
+
+SHEEN_STYLE = (".sheen{animation:sh linear infinite}"
+               "@keyframes sh{0%,55%{transform:skewX(-20deg) translateX(0)}100%{transform:skewX(-20deg) translateX(260%)}}")
+
+
+# ---------- banner: pixel desert like the profile photo, glass finish ----------
 def banner():
-    W, H = 960, 300
-    body = [f'<rect width="{W}" height="70" fill="{SKY1}"/>',
-            f'<rect y="70" width="{W}" height="70" fill="{SKY2}"/>',
-            f'<rect y="140" width="{W}" height="100" fill="{SKY3}"/>']
+    W, H, R = 960, 300, 22
+    scene = [f'<rect width="{W}" height="70" fill="{SKY1}"/>',
+             f'<rect y="70" width="{W}" height="70" fill="{SKY2}"/>',
+             f'<rect y="140" width="{W}" height="100" fill="{SKY3}"/>']
     cloud = ["..wwww....", ".wwwwwww..", "wwwwwwwwww"]
     for i, (cx, cy, dur) in enumerate([(80, 20, 60), (420, 34, 80), (760, 14, 70)]):
-        body.append(f'<g class="cloud" style="animation-duration:{dur}s;animation-delay:-{i * 17}s">'
-                    f'{sprite(cloud, cx, cy, 8, {"w": "#ffffff"})}</g>')
-    body += landscape(W, 0)
+        scene.append(f'<g class="cloud" style="animation-duration:{dur}s;animation-delay:-{i * 17}s">'
+                     f'{sprite(cloud, cx, cy, 8, {"w": "#ffffff"})}</g>')
+    scene += landscape(W, 0)
     name, px = "NIKHIL SWAMI", 9
     nx = (W - width(name, px)) // 2
-    for i, ch in enumerate(name):
-        body.append(f'<g class="type" style="animation-delay:{i * 0.12:.2f}s">'
-                    f'{text_px(ch, nx + i * 6 * px + 4, 46 + 4, px, "#ffffff")}'
-                    f'{text_px(ch, nx + i * 6 * px, 46, px, NAVY)}</g>')
-    body.append(f'<rect class="cur" x="{nx + len(name) * 6 * px}" y="46" width="{px * 5}" height="{px * 7}" fill="{INDIGO}"/>')
-    sub = "AI SOFTWARE ENGINEER - SOFTWARE DEVELOPER"
-    body.append(text_px(sub, (W - width(sub, 3)) // 2, 130, 3, NAVY))
-    sub2 = "MOBILE . AI AGENTS . AUTOMATION"
-    body.append(text_px(sub2, (W - width(sub2, 3)) // 2, 166, 3, INDIGO_D))
-    body.append(f'<rect x="4" y="4" width="{W - 8}" height="{H - 8}" fill="none" stroke="{NAVY}" stroke-width="8"/>')
+    letters = "".join(f'<g class="type" style="animation-delay:{i * 0.12:.2f}s">'
+                      f'{text_px(ch, nx + i * 6 * px + 4, 40 + 4, px, "#ffffff")}'
+                      f'{text_px(ch, nx + i * 6 * px, 40, px, NAVY)}</g>' for i, ch in enumerate(name))
+    # frosted panel: a blurred copy of the scene, clipped to the panel, tinted white
+    pw, ph, py = 620, 92, 124
+    pxx = (W - pw) // 2
+    body = (f'<defs>{glass_defs(False)}<clipPath id="cAll"><rect width="{W}" height="{H}" rx="{R}"/></clipPath>'
+            f'<clipPath id="cPanel"><rect x="{pxx}" y="{py}" width="{pw}" height="{ph}" rx="18"/></clipPath>'
+            '<filter id="fFrost" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="10"/></filter>'
+            '<filter id="fSoft" x="-10%" y="-30%" width="120%" height="180%">'
+            '<feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#0b0d1f" flood-opacity=".25"/></filter>'
+            f'<g id="scene">{"".join(scene)}</g></defs>'
+            f'<g clip-path="url(#cAll)"><use href="#scene"/>'
+            f'<g filter="url(#fSoft)"><g clip-path="url(#cPanel)"><use href="#scene" filter="url(#fFrost)"/></g></g>'
+            f'<rect x="{pxx}" y="{py}" width="{pw}" height="{ph}" rx="18" fill="#ffffff" fill-opacity=".38"/>'
+            f'<rect x="{pxx + .75}" y="{py + .75}" width="{pw - 1.5}" height="{ph - 1.5}" rx="17.25" fill="none" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.5"/>'
+            f'<text class="t1" x="{W / 2}" y="{py + 40}">AI Software Engineer · Software Developer</text>'
+            f'<text class="t2" x="{W / 2}" y="{py + 70}">Mobile  ·  AI Agents  ·  Automation</text>'
+            f'{letters}<rect class="cur" x="{nx + len(name) * 6 * px}" y="40" width="{px * 5}" height="{px * 7}" fill="{INDIGO}"/>'
+            f'{sheen(0, 0, W, H, R, 9)}</g>'
+            f'<rect x=".75" y=".75" width="{W - 1.5}" height="{H - 1.5}" rx="{R}" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.5"/>')
     style = (".cloud{animation:drift linear infinite}@keyframes drift{from{transform:translateX(-300px)}to{transform:translateX(1000px)}}"
-             + LAND_STYLE +
+             + LAND_STYLE + SHEEN_STYLE +
+             f"text{{font-family:{SANS};text-anchor:middle}}"
+             f".t1{{font-size:26px;font-weight:650;fill:{NAVY};letter-spacing:.01em}}"
+             f".t2{{font-size:17px;font-weight:500;fill:{INDIGO_D};letter-spacing:.04em}}"
              ".type{animation:in .01s steps(1) both}@keyframes in{from{opacity:0}to{opacity:1}}"
              ".cur{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}")
-    return svg(W, H, "".join(body), "Nikhil Swami - AI Software Engineer and Software Developer", style)
+    return svg(W, H, body, "Nikhil Swami - AI Software Engineer and Software Developer", style, crisp=False)
 
 
-# ---------- link tiles: GitHub-button shape, palette colors ----------
-LINKS = {"linkedin": ("linkedin", "LINKEDIN"), "email": ("gmail", "EMAIL"),
-         "github": ("github", "GITHUB"), "portfolio": ("~WEB", "PORTFOLIO")}
+def footer():
+    """Closing strip that bookends the banner."""
+    W, H, dy, R = 960, 170, -124, 22
+    body = (f'<defs><clipPath id="cAll"><rect width="{W}" height="{H}" rx="{R}"/></clipPath>{glass_defs(False)}</defs>'
+            f'<g clip-path="url(#cAll)"><rect width="{W}" height="{H}" fill="{SKY3}"/>{"".join(landscape(W, dy))}'
+            f'<text x="{W / 2}" y="40">Thanks for stopping by</text>{sheen(0, 0, W, H, R, 9)}</g>'
+            f'<rect x=".75" y=".75" width="{W - 1.5}" height="{H - 1.5}" rx="{R}" fill="none" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.5"/>')
+    style = LAND_STYLE + SHEEN_STYLE + f"text{{font-family:{SANS};font-size:22px;font-weight:650;fill:{NAVY};text-anchor:middle}}"
+    return svg(W, H, body, "Thanks for stopping by", style, crisp=False)
+
+
+# ---------- link buttons: glass pills ----------
+LINKS = {"linkedin": ("linkedin", "LinkedIn"), "email": ("gmail", "Email"),
+         "github": ("github", "GitHub"), "portfolio": ("~WEB", "Portfolio")}
 
 
 def link_tile(slug, label):
-    px, icon_s = 2, 28
-    W = 12 + icon_s + 10 + width(label, px) + 16
-    H = 44
-    ic = chip_tile("WWW", 8, 8, icon_s) if slug.startswith("~") else icon(slug, 8, 8, icon_s, "l_")
-    body = (f'<rect x="1" y="1" width="{W - 2}" height="{H - 2}" rx="8" fill="{NAVY}" stroke="{EDGE}" stroke-width="2"/>'
-            f'{ic}{text_px(label, 8 + icon_s + 10, (H - 14) // 2, px, INK)}')
-    return svg(W, H, body, label.title(), crisp=False)
+    icon_s, pad = 24, 14
+    W = pad + icon_s + 10 + int(len(label) * 8.6) + pad + 6
+    H, m = 44, 6  # m: room for the shadow
+    ic = (f'<circle cx="{m + pad + 12}" cy="{m + 22}" r="11" fill="none" stroke="{SKY2}" stroke-width="1.6"/>'
+          f'<path d="M{m + pad + 1} {m + 22}h22M{m + pad + 12} {m + 11}c-5 6-5 16 0 22c5-6 5-16 0-22" fill="none" stroke="{SKY2}" stroke-width="1.6"/>'
+          if slug.startswith("~") else icon(slug, m + pad, m + 10, icon_s, "l_"))
+    body = (f'<defs>{glass_defs()}</defs>{glass_rect(m, m, W, H, 22)}{ic}'
+            f'<text x="{m + pad + icon_s + 10}" y="{m + 28}">{label}</text>')
+    style = f"text{{font-family:{SANS};font-size:15px;font-weight:600;fill:{INK};letter-spacing:.01em}}"
+    return svg(W + 2 * m, H + 2 * m + 6, body, label, style, crisp=False)
 
 
 # ---------- the 3 C's ----------
@@ -223,45 +270,90 @@ SPARK = ["....o.....", "....o.....", "o...o...o.", ".o..o..o..", "..o.o.o...",
 
 def three_cs():
     cols = {"s": INDIGO_L, "c": INK, "b": BROWN, "k": INDIGO_L, "d": NAVY, "g": GOLD, "o": CORAL, "$": SKY2}
-    tiles = [("COFFEE", COFFEE, "steam"), ("CODE", LAPTOP, ""), ("CLAUDE", SPARK, "spark")]
-    T, px, gap = 84, 5, 36
-    W = 3 * T + 2 * gap + 150
-    body = []
+    tiles = [("Coffee", COFFEE, "steam"), ("Code", LAPTOP, ""), ("Claude", SPARK, "spark")]
+    T, px, gap, m = 92, 5, 34, 8
+    W = 3 * T + 2 * gap + 130 + 2 * m
+    body = [f'<defs>{glass_defs()}</defs>']
     for i, (label, art, cls) in enumerate(tiles):
-        x = i * (T + gap)
-        body.append(f'<rect x="{x + 1}" y="1" width="{T - 2}" height="{T + 22}" rx="10" fill="{NAVY}" stroke="{EDGE}" stroke-width="2"/>')
-        if cls == "steam":  # steam rows animate on their own
-            body.append(f'<g class="steam">{sprite(art[:3], x + 17, 10, px, cols)}</g>{sprite(art[3:], x + 17, 25, px, cols)}')
+        x = m + i * (T + gap)
+        ax, ay = x + (T - 50) // 2, m + 12
+        body.append(glass_rect(x, m, T, T + 14, 18))
+        if cls == "steam":
+            body.append(f'<g class="steam">{sprite(art[:3], ax, ay, px, cols)}</g>{sprite(art[3:], ax, ay + 15, px, cols)}')
         elif cls == "spark":
-            body.append(f'<g class="spark">{sprite(art, x + 17, 10, px, cols)}</g>')
+            body.append(f'<g class="spark">{sprite(art, ax, ay, px, cols)}</g>')
         else:
-            body.append(sprite([r.replace("$", "d") for r in art], x + 17, 10, px, cols))
-            body.append(f'<rect class="cur" x="{x + 17 + 4 * px}" y="{10 + 4 * px}" width="{px}" height="{px}" fill="{SKY2}"/>')
-        body.append(text_px(label, x + (T - width(label, 2)) // 2, T - 6, 2, INK))
+            body.append(sprite([r.replace("$", "d") for r in art], ax, ay, px, cols))
+            body.append(f'<rect class="cur" x="{ax + 4 * px}" y="{ay + 4 * px}" width="{px}" height="{px}" fill="{SKY2}"/>')
+        body.append(f'<text class="lb" x="{x + T / 2}" y="{m + T}">{label}</text>')
         if i < 2:
-            body.append(text_px("+", x + T + (gap - width("+", 3)) // 2, 42, 3, GOLD))
-    tail = "THEN I PLAY"
-    body.append(text_px(tail, 3 * T + 2 * gap + 14, 46, 2, INDIGO_L))
-    style = (".steam{animation:st 1.6s steps(2) infinite}@keyframes st{50%{transform:translateY(-3px);opacity:.5}}"
+            body.append(f'<text class="op" x="{x + T + gap / 2}" y="{m + 62}">+</text>')
+    body.append(f'<text class="tail" x="{m + 3 * T + 2 * gap + 10}" y="{m + 60}">then I play.</text>')
+    style = (f"text{{font-family:{SANS}}}.lb{{font-size:14px;font-weight:600;fill:{INK};text-anchor:middle}}"
+             f".op{{font-size:26px;font-weight:300;fill:{GOLD};text-anchor:middle}}"
+             f".tail{{font-size:17px;font-weight:500;font-style:italic;fill:{INDIGO_L}}}"
+             ".steam{animation:st 1.6s steps(2) infinite}@keyframes st{50%{transform:translateY(-3px);opacity:.5}}"
              ".spark{transform-box:fill-box;transform-origin:center;animation:sp 2.4s " + EASE + " infinite}"
              "@keyframes sp{50%{transform:scale(.8) rotate(45deg)}}"
              ".cur{animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}")
-    return svg(W, T + 24, "".join(body), "The 3 C's in my life: coffee, code, Claude. Then I play.", style)
+    return svg(W, T + 14 + 2 * m + 6, "".join(body), "The 3 C's in my life: coffee, code, Claude. Then I play.", style, crisp=False)
 
 
-# ---------- section heading icons (pixel accent) ----------
-HICONS = {
-    "about": ["..yyyy..", ".yyyyyy.", ".ysyysy.", ".yyyyyy.", "..yyyy..", ".pppppp.", "pppppppp", "pppppppp"],
-    "stack": ["yyyyyyyy", "y......y", "pppppppp", "p......p", "ssssssss", "s......s", "ssssssss", "........"],
-    "work": ["..pppp..", "..p..p..", "yyyyyyyy", "y......y", "yyyysyyy", "y......y", "yyyyyyyy", "........"],
-    "projects": ["....y...", "...yyy..", "..yyyyy.", "yyyyyyyy", "..yyyyy.", "..y.y.y.", ".p..p..p", "........"],
-    "contact": ["yyyyyyyy", "yy....yy", "y.y..y.y", "y..yy..y", "y......y", "y......y", "yyyyyyyy", "........"],
-    "stats": ["......y.", "......y.", "....y.y.", "....y.y.", "..p.y.y.", "..p.y.y.", "s.p.y.y.", "yyyyyyyy"],
-}
+# ---------- section heading icons: GitHub Octicons on glass ----------
+HICONS = {"about": "person-24", "skills": "stack-24", "work": "briefcase-24",
+          "projects": "rocket-24", "contact": "mail-24"}
 
 
-def heading_icon(rows):
-    return svg(24, 24, sprite(rows, 0, 0, 3, {"y": GOLD, "p": CORAL, "s": INDIGO_L}), "")
+def heading_icon(name):
+    raw = (ICONS / f"oct-{name}.svg").read_text()
+    paths = "".join(re.findall(r"<path[^>]*/>", raw))
+    body = (f'<defs><linearGradient id="gI" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{GOLD}"/>'
+            f'<stop offset="1" stop-color="{CORAL}"/></linearGradient>{glass_defs(False)}</defs>'
+            f'{glass_rect(0, 0, 32, 32, 9, shadow=False)}'
+            f'<g transform="translate(6 6) scale(.8333)" fill="url(#gI)">{paths}</g>')
+    return svg(32, 32, body, "", crisp=False)
+
+
+def repo_icon():
+    raw = (ICONS / "oct-repo-16.svg").read_text()
+    paths = "".join(re.findall(r"<path[^>]*/>", raw))
+    return svg(16, 16, f'<g fill="{INDIGO_L}">{paths}</g>', "", crisp=False)
+
+
+# ---------- About portrait: halftone of the profile photo ----------
+def portrait():
+    """Glowing halftone of the person only (Vision mask), on a glass card, dots reveal top-down."""
+    from PIL import Image, ImageFilter
+    src, mask = ROOT / "logos" / "portrait-src.jpg", ROOT / "logos" / "portrait-mask.png"
+    im = Image.open(src).convert("L")
+    m = Image.open(mask).convert("L").resize(im.size, Image.LANCZOS)
+    box = (70, 50, 420, 400)  # head and shoulders in the 460px avatar
+    L = im.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
+    m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
+    inside = sorted(L.getpixel((x, y)) for y in range(0, L.height, 3) for x in range(0, L.width, 3) if m.getpixel((x, y)) > 128)
+    lo, hi = inside[len(inside) // 50], inside[-len(inside) // 100]
+    N, S, pad = 84, 320, 16
+    step = S / N
+    g, mm = L.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
+    bands = [[] for _ in range(12)]
+    for r in range(N):
+        for c in range(N):
+            if mm.getpixel((c, r)) < 77:
+                continue
+            v = max(0, min(1, (g.getpixel((c, r)) - lo) / (hi - lo)))
+            rad = (0.14 + 0.86 * v ** 0.9) * step * 0.56
+            col = "#ffe08a" if v > .72 else GOLD if v > .5 else CORAL if v > .3 else INDIGO_L if v > .15 else INDIGO
+            bands[r * 12 // N].append(f'<circle cx="{pad + (c + .5) * step:.1f}" cy="{pad + (r + .5) * step:.1f}" r="{rad:.2f}" fill="{col}"/>')
+    W = S + 2 * pad
+    dots = "".join(f'<g class="rv" style="animation-delay:{i * .1:.2f}s">{"".join(b)}</g>' for i, b in enumerate(bands))
+    glow = (f'<radialGradient id="gGlow" cx=".45" cy=".38" r=".5"><stop offset="0" stop-color="{GOLD}" stop-opacity=".22"/>'
+            f'<stop offset="1" stop-color="{GOLD}" stop-opacity="0"/></radialGradient>')
+    body = (f'<defs>{glass_defs(False)}{glow}</defs>{glass_rect(0, 0, W, W, 26, shadow=False)}'
+            f'<rect width="{W}" height="{W}" rx="26" fill="url(#gGlow)"/>{dots}{sheen(0, 0, W, W, 26, 8)}')
+    # a light wave rolls down the dots; fully visible at rest, so a still frame is never blank
+    style = (".rv{animation:wv 4.8s ease-in-out infinite}@keyframes wv{0%,40%,100%{opacity:1}20%{opacity:.45}}"
+             + SHEEN_STYLE)
+    return svg(W, W, body, "Halftone portrait of Nikhil Swami", style, crisp=False)
 
 
 # ---------- companies ----------
@@ -348,10 +440,13 @@ if __name__ == "__main__":
     out = ROOT / "assets"
     out.mkdir(exist_ok=True)
     for old in out.glob("*.svg"):  # generated files only; user files (pdf/png) stay
-        old.unlink()
-    files = {"banner.svg": banner(), "footer.svg": footer(), "three-cs.svg": three_cs()}
+        if old.name != "portrait.svg":  # its source photo is not in the repo; keep the committed copy
+            old.unlink()
+    files = {"repo.svg": repo_icon(), "banner.svg": banner(), "footer.svg": footer(), "three-cs.svg": three_cs()}
     files |= {f"link-{k}.svg": link_tile(*v) for k, v in LINKS.items()}
     files |= {f"h-{k}.svg": heading_icon(v) for k, v in HICONS.items()}
+    if (ROOT / "logos" / "portrait-src.jpg").exists():
+        files["portrait.svg"] = portrait()
     files |= {"logo-sns.svg": mono_logo("S", CORAL), "logo-fraazo.svg": mono_logo("F", "#2fa36b")}
     for key in ("onsite", "nowfloats", "sns", "fraazo"):
         src = ROOT / "logos" / f"{key}.png"

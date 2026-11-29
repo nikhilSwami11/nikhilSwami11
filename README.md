@@ -7,15 +7,22 @@
   <a href="https://github.com/nikhilSwami11/ns_portfolio"><img src="assets/link-portfolio.svg" alt="Portfolio" /></a>
 </p>
 
-## <img src="assets/h-about.svg" width="22" alt="" /> About me
+## <img src="assets/h-about.svg" width="26" alt="" /> About me
 
-I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agents** and automating anything I have to do twice. I've built, scaled and maintained apps and software used by **millions of users**, from mobile to backend, and I take them all the way to production.
+<img src="assets/portrait.svg" align="right" width="230" alt="Halftone portrait of Nikhil Swami" />
 
-**MS Computer Science, Arizona State University** · Open to Software Engineer and AI roles
+I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agents** and automating anything I have to do twice.
 
-<p align="center"><img src="assets/three-cs.svg" width="440" alt="The 3 C's in my life: coffee, code, Claude. Then I play." /></p>
+I've built, scaled and maintained apps and software used by **millions of users**, from mobile to backend, and I take them all the way to production.
 
-## <img src="assets/h-stack.svg" width="22" alt="" /> Tech stack
+**MS Computer Science, Arizona State University**<br />
+Open to Software Engineer and AI roles
+
+<br clear="right" />
+
+<p align="center"><img src="assets/three-cs.svg" width="460" alt="The 3 C's in my life: coffee, code, Claude. Then I play." /></p>
+
+## <img src="assets/h-skills.svg" width="26" alt="" /> Skills
 
 <!-- stack:start -->
 <table>
@@ -42,7 +49,7 @@ I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agen
 </table>
 <!-- stack:end -->
 
-## <img src="assets/h-work.svg" width="22" alt="" /> Worked at
+## <img src="assets/h-work.svg" width="26" alt="" /> Worked at
 
 <table>
   <tr>
@@ -53,67 +60,66 @@ I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agen
   </tr>
 </table>
 
-## <img src="assets/h-projects.svg" width="22" alt="" /> Projects
+## <img src="assets/h-projects.svg" width="26" alt="" /> Projects
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/nikhilSwami11/text2sql"><b>text2sql</b></a><br />
-      Ask a database a question in plain English and get SQL back. RAG over the schema plus a fine-tuned 7B LLM, 74.5% execution accuracy.<br /><br />
-      <!-- tech-text2sql:start -->
+      <img src="assets/repo.svg" width="16" alt="" /> <a href="https://github.com/nikhilSwami11/text2sql"><b>Text2SQL</b></a><br />
+      <sub>AI · RAG · LLM fine-tuning</sub><br />
+Ask a database a question in plain English and get SQL back. Schema retrieval with FAISS plus a fine-tuned 7B LLM reaches <b>74.5% execution accuracy</b>.<br /><br />
+<!-- tech-text2sql:start -->
 <img src="https://img.shields.io/badge/Python-1b2040?style=flat-square&logo=python&logoColor=3776AB" alt="Python" /> <img src="https://img.shields.io/badge/PyTorch-1b2040?style=flat-square&logo=pytorch&logoColor=EE4C2C" alt="PyTorch" /> <img src="https://img.shields.io/badge/LangChain-1b2040?style=flat-square&logo=langchain&logoColor=8a9bcf" alt="LangChain" /> <img src="https://img.shields.io/badge/FAISS-1b2040?style=flat-square&logo=meta&logoColor=bcd8fd" alt="FAISS" /> <img src="https://img.shields.io/badge/RAG-1b2040?style=flat-square" alt="RAG" />
 <!-- tech-text2sql:end -->
     </td>
     <td width="50%" valign="top">
-      <a href="https://github.com/nikhilSwami11/afinity_proto"><b>affinity</b></a><br />
-      A social network that matches people by what they mean, not keywords. Sentence embeddings, 95% top-3 match accuracy, live on Vercel.<br /><br />
-      <!-- tech-affinity:start -->
+      <img src="assets/repo.svg" width="16" alt="" /> <a href="https://github.com/nikhilSwami11/afinity_proto"><b>Affinity</b></a><br />
+      <sub>AI · Embeddings · Full-stack</sub><br />
+A social network that matches people by what they mean, not keywords. Sentence embeddings and UMAP give <b>95% top-3 match accuracy</b>, deployed on Vercel.<br /><br />
+<!-- tech-affinity:start -->
 <img src="https://img.shields.io/badge/Python-1b2040?style=flat-square&logo=python&logoColor=3776AB" alt="Python" /> <img src="https://img.shields.io/badge/FastAPI-1b2040?style=flat-square&logo=fastapi&logoColor=009688" alt="FastAPI" /> <img src="https://img.shields.io/badge/PostgreSQL-1b2040?style=flat-square&logo=postgresql&logoColor=bcd8fd" alt="PostgreSQL" /> <img src="https://img.shields.io/badge/Next.js-1b2040?style=flat-square&logo=nextdotjs&logoColor=f4f1ea" alt="Next.js" /> <img src="https://img.shields.io/badge/Vercel-1b2040?style=flat-square&logo=vercel&logoColor=f4f1ea" alt="Vercel" />
 <!-- tech-affinity:end -->
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/nikhilSwami11/food-supplychain"><b>food-supplychain</b></a><br />
-      Ethereum DApp that traces food from farm to table, with role-based access and a tamper-proof ownership history.<br /><br />
-      <!-- tech-supplychain:start -->
-<img src="https://img.shields.io/badge/Solidity-1b2040?style=flat-square&logo=solidity&logoColor=bcd8fd" alt="Solidity" /> <img src="https://img.shields.io/badge/JavaScript-1b2040?style=flat-square&logo=javascript&logoColor=F7DF1E" alt="JavaScript" /> <img src="https://img.shields.io/badge/Ethereum-1b2040?style=flat-square&logo=ethereum&logoColor=bcd8fd" alt="Ethereum" /> <img src="https://img.shields.io/badge/Web3-1b2040?style=flat-square&logo=web3dotjs&logoColor=F16822" alt="Web3" />
-<!-- tech-supplychain:end -->
-    </td>
-    <td width="50%" valign="top">
-      <a href="https://github.com/nikhilSwami11/nutriflow"><b>nutriflow</b></a><br />
-      Runs the daily food loop: decides the next meal, fills the shopping list, guides cooking hands-free by voice and logs what was eaten.<br /><br />
-      <!-- tech-nutriflow:start -->
+      <img src="assets/repo.svg" width="16" alt="" /> <a href="https://github.com/nikhilSwami11/nutriflow"><b>NutriFlow</b></a><br />
+      <sub>AI agents · Web app</sub><br />
+Runs the whole daily food loop: picks the next meal, fills the shopping list, guides cooking <b>hands-free by voice</b> and logs what was eaten.<br /><br />
+<!-- tech-nutriflow:start -->
 <img src="https://img.shields.io/badge/TypeScript-1b2040?style=flat-square&logo=typescript&logoColor=3178C6" alt="TypeScript" /> <img src="https://img.shields.io/badge/Next.js-1b2040?style=flat-square&logo=nextdotjs&logoColor=f4f1ea" alt="Next.js" /> <img src="https://img.shields.io/badge/Supabase-1b2040?style=flat-square&logo=supabase&logoColor=3FCF8E" alt="Supabase" /> <img src="https://img.shields.io/badge/Vercel-1b2040?style=flat-square&logo=vercel&logoColor=f4f1ea" alt="Vercel" /> <img src="https://img.shields.io/badge/LLM-1b2040?style=flat-square" alt="LLM" />
 <!-- tech-nutriflow:end -->
+    </td>
+    <td width="50%" valign="top">
+      <img src="assets/repo.svg" width="16" alt="" /> <a href="https://github.com/nikhilSwami11/job-desk"><b>Job Desk</b></a><br />
+      <sub>AI agents · Automation</sub><br />
+Paste a job post and get a fit check, a tailored resume and cover letter, and a <b>0–10 match score</b> in about a minute.<br /><br />
+<!-- tech-jobdesk:start -->
+<img src="https://img.shields.io/badge/Python-1b2040?style=flat-square&logo=python&logoColor=3776AB" alt="Python" /> <img src="https://img.shields.io/badge/LLM%20Agents-1b2040?style=flat-square" alt="LLM Agents" /> <img src="https://img.shields.io/badge/Chrome%20Extension-1b2040?style=flat-square&logo=googlechrome&logoColor=4285F4" alt="Chrome Extension" />
+<!-- tech-jobdesk:end -->
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <a href="https://github.com/nikhilSwami11/job-desk"><b>job-desk</b></a><br />
-      Paste a job post, get a fit check, a tailored resume and cover letter, and a 0–10 match score in about a minute.<br /><br />
-      <!-- tech-jobdesk:start -->
-<img src="https://img.shields.io/badge/Python-1b2040?style=flat-square&logo=python&logoColor=3776AB" alt="Python" /> <img src="https://img.shields.io/badge/LLM%20Agents-1b2040?style=flat-square" alt="LLM Agents" /> <img src="https://img.shields.io/badge/Chrome%20Extension-1b2040?style=flat-square&logo=googlechrome&logoColor=4285F4" alt="Chrome Extension" />
-<!-- tech-jobdesk:end -->
+      <img src="assets/repo.svg" width="16" alt="" /> <a href="https://github.com/nikhilSwami11/food-supplychain"><b>Food Supply Chain</b></a><br />
+      <sub>Blockchain · Smart contracts</sub><br />
+Ethereum DApp that traces food <b>from farm to table</b>, with role-based access and a tamper-proof ownership history.<br /><br />
+<!-- tech-supplychain:start -->
+<img src="https://img.shields.io/badge/Solidity-1b2040?style=flat-square&logo=solidity&logoColor=bcd8fd" alt="Solidity" /> <img src="https://img.shields.io/badge/JavaScript-1b2040?style=flat-square&logo=javascript&logoColor=F7DF1E" alt="JavaScript" /> <img src="https://img.shields.io/badge/Ethereum-1b2040?style=flat-square&logo=ethereum&logoColor=bcd8fd" alt="Ethereum" /> <img src="https://img.shields.io/badge/Web3-1b2040?style=flat-square&logo=web3dotjs&logoColor=F16822" alt="Web3" />
+<!-- tech-supplychain:end -->
     </td>
     <td width="50%" valign="top">
-      <b>nyc-taxi-stream</b><br />
-      Streams 1M+ NYC taxi trips through Kafka into Neo4j on Kubernetes, then finds the city's busiest hubs with PageRank.<br /><br />
-      <!-- tech-taxi:start -->
+      <img src="assets/repo.svg" width="16" alt="" /> <b>NYC Taxi Stream</b><br />
+      <sub>Data engineering · Streaming</sub><br />
+Streams <b>1M+ taxi trips</b> through Kafka into Neo4j on Kubernetes, then finds the city's busiest hubs with PageRank.<br /><br />
+<!-- tech-taxi:start -->
 <img src="https://img.shields.io/badge/Python-1b2040?style=flat-square&logo=python&logoColor=3776AB" alt="Python" /> <img src="https://img.shields.io/badge/Kafka-1b2040?style=flat-square&logo=apachekafka&logoColor=f4f1ea" alt="Kafka" /> <img src="https://img.shields.io/badge/Kubernetes-1b2040?style=flat-square&logo=kubernetes&logoColor=326CE5" alt="Kubernetes" /> <img src="https://img.shields.io/badge/Docker-1b2040?style=flat-square&logo=docker&logoColor=2496ED" alt="Docker" /> <img src="https://img.shields.io/badge/Neo4j-1b2040?style=flat-square&logo=neo4j&logoColor=4581C3" alt="Neo4j" />
 <!-- tech-taxi:end -->
     </td>
   </tr>
 </table>
 
-<details>
-<summary><b>GitHub stats</b></summary>
-<br />
-<p align="center">
-  <img height="165" src="https://github-readme-stats.vercel.app/api?username=nikhilSwami11&show_icons=true&hide_border=true&bg_color=0b0d1f&title_color=f2c230&text_color=f4f1ea&icon_color=bcd8fd" alt="Nikhil's GitHub stats" />
-  <img height="165" src="https://github-readme-stats.vercel.app/api/top-langs/?username=nikhilSwami11&layout=compact&hide_border=true&bg_color=0b0d1f&title_color=f2c230&text_color=f4f1ea" alt="Top languages" />
-</p>
-</details>
+<p align="right"><a href="https://github.com/nikhilSwami11?tab=repositories">See all repositories →</a></p>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nikhilSwami11/nikhilSwami11/output/snake-dark.svg" />
@@ -121,7 +127,7 @@ I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agen
   <img src="https://raw.githubusercontent.com/nikhilSwami11/nikhilSwami11/output/snake.svg" width="100%" alt="Snake eating my contribution graph" />
 </picture>
 
-## <img src="assets/h-contact.svg" width="22" alt="" /> Let's work together
+## <img src="assets/h-contact.svg" width="26" alt="" /> Let's work together
 
 Hiring for a Software Engineer or AI role, or building something with AI agents? I'm always up for a good problem, whether it's a full-time role or an open-source collab.
 
