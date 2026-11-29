@@ -290,6 +290,11 @@ def heading_icon(rows):
 
 
 # ---------- About portrait: the profile photo as floating colored dots ----------
+# Face box in the 460px avatar (left, top, right, bottom), from macOS Vision face detection,
+# padded ~15% for forehead and chin. Dots here stay put on the hover page.
+FACE_BOX = (178, 125, 282, 229)
+
+
 def portrait():
     """Photo halftone (sky to shoulders) in the photo's own colors; the Vision mask marks the person.
     Columns of dots bob in a wave, loose dots drift off the hair. Every frame is fully drawn, so a still is never blank.
@@ -321,7 +326,9 @@ def portrait():
             x, y = pad + (c + .5) * step, pad + (r + .5) * step
             dot = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>'
             cols[c * BANDS // N].append(dot)
-            dots.append((round(x, 1), round(y, 1), round(rad, 2), col))
+            fx, fy = box[0] + (c + .5) * (box[2] - box[0]) / N, box[1] + (r + .5) * (box[3] - box[1]) / N
+            face = person and FACE_BOX[0] <= fx <= FACE_BOX[2] and FACE_BOX[1] <= fy <= FACE_BOX[3]
+            dots.append((round(x, 1), round(y, 1), round(rad, 2), col, int(face)))
             if person and v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
                 edge.append((x, y, col))  # top silhouette: where loose dots lift off
     W = S + 2 * pad
