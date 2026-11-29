@@ -9,7 +9,7 @@
 
 ## <img src="assets/h-about.svg" width="22" alt="" /> About me
 
-<img src="assets/portrait.webp" align="right" width="300" alt="Portrait of Nikhil Swami in the desert, drawn in colored dots that float and breathe" />
+<img src="assets/portrait.svg" align="right" width="230" alt="Portrait of Nikhil Swami in the desert, drawn in colored dots" />
 
 I'm an AI Software Engineer at **SNS Systems** who loves building with **AI agents** and automating anything I have to do twice.
 

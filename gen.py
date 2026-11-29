@@ -289,78 +289,51 @@ def heading_icon(rows):
     return svg(24, 24, sprite(rows, 0, 0, 3, {"y": GOLD, "p": CORAL, "s": INDIGO_L}), "")
 
 
-# ---------- About portrait: animated WebP of the profile photo in floating dots ----------
-def portrait(path):
-    """Writes an animated WebP: the photo (sky to shoulders) as dots in its own colors, inside a soft
-    round cloud. Background dots drift, glow and breathe; the person (macOS Vision mask) stays still.
-    Animated WebP, not SVG: browsers redraw README SVGs from scratch every frame, and thousands of
-    animated dots stall there, while video-like frames just play. WebP keeps soft alpha at a small size."""
-    import colorsys
-    from PIL import Image, ImageDraw, ImageFilter
+# ---------- About portrait: the profile photo as floating colored dots ----------
+def portrait():
+    """Photo halftone (sky to shoulders) in the photo's own colors; the Vision mask marks the person.
+    Background dots float and breathe in staggered groups; the person stays perfectly still.
+    Every frame is fully drawn, so a still is never blank.
+    GitHub shows README SVGs as plain images, so hover effects are impossible; motion is self-running."""
+    from PIL import Image, ImageFilter
     src, mask = ROOT / "logos" / "portrait-src.jpg", ROOT / "logos" / "portrait-mask.png"
+    import colorsys
     rgb = Image.open(src).convert("RGB")
     m = Image.open(mask).convert("L").resize(rgb.size, Image.LANCZOS)
     box = (90, 0, 410, 320)  # zoomed: sky down to the shoulders, raised arm included
     rgb = rgb.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
     m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
-    N, S, pad = 64, 320, 56  # 64 cells: bigger dots, fewer gaps; pad lets the cloud spill past the photo
-    step, W = S / N, S + 2 * pad
-    C, mm = rgb.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
-
-    def color(px, lift, alpha=1.0):
-        h_, s_, b_ = colorsys.rgb_to_hsv(*(ch / 255 for ch in px))
-        if b_ < .2:  # near-black: hue is noise there, so lift toward the photo's navy
-            h_, s_ = .64, .45
-        r_, g_, b2 = colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), max(min(1, b_ * 1.1), lift))
-        return (round(r_ * 255), round(g_ * 255), round(b2 * 255), round(alpha * 255))
-
-    person, cloud = [], []  # (x, y, radius, rgba) and (x, y, radius, rgba, group)
+    N, S, pad = 80, 320, 20
+    C = rgb.resize((N, N), Image.LANCZOS)
+    step = S / N
+    mm = m.resize((N, N), Image.LANCZOS)
+    still, groups = [], [[] for _ in range(12)]
     for r in range(N):
         for c in range(N):
-            if mm.getpixel((c, r)) < 77:
-                continue
-            fade = min(1, (N - r) / 11)  # the body dissolves toward the bottom instead of a hard cut
-            if fade < 1 and (r * 73856093 ^ c * 19349663) % 100 >= fade * 100:
-                continue
-            person.append((pad + (c + .5) * step, pad + (r + .5) * step, .56 * step, color(C.getpixel((c, r)), .34, fade)))
-    cx = cy = pad + S / 2
-    R, sp = S * .64, step * .9
-    for gy in range(int(-R / sp), int(R / sp) + 1):
-        for gx in range(int(-R / sp), int(R / sp) + 1):
-            h = (gx * 73856093 ^ gy * 19349663) % 9973
-            x = cx + gx * sp + (h % 7 - 3) * .4  # jitter so it reads as loose, not a grid
-            y = cy + gy * sp + (h // 7 % 7 - 3) * .4
-            d = math.hypot(x - cx, y - cy) / R
-            if d > 1:
-                continue
-            c, r = (min(N - 1, max(0, int((v - pad) / step))) for v in (x, y))
-            if mm.getpixel((c, r)) >= 77 and (pad <= x <= pad + S and pad <= y <= pad + S or y > pad + S):
-                continue  # the person has its own steady grid; nothing dark spills below it
-            fade = 1 if d < .7 else max(0, 1 - (d - .7) / .3)  # soft round rim
-            if fade < .08 or (fade < .6 and h % 3 == 0):
-                continue
-            cloud.append((x, y, .6 * sp * (.6 + .4 * fade), color(C.getpixel((c, r)), 0, fade), h % 12))
-
-    FRAMES, MS, SS = 24, 160, 2  # ~4s loop; drawn at 2x then downscaled for smooth edges
-    frames = []
-    for f in range(FRAMES):
-        t = f / FRAMES * 2 * math.pi
-        breath = 1 + .035 * math.sin(t)  # the whole cloud swells and settles
-        img = Image.new("RGBA", (W * SS, W * SS), (0, 0, 0, 0))
-        dr = ImageDraw.Draw(img)
-        for x, y, rad, (R_, G_, B_, A_), j in cloud:
-            a = j * 2.39996  # golden-angle spread of drift directions
-            ox, oy = 5 * math.cos(t + a), 5 * math.sin(t + a)
-            glow = .6 + .4 * (.5 + .5 * math.sin(t + j * .9))
-            px, py = cx + (x - cx) * breath + ox, cy + (y - cy) * breath + oy
-            rr = rad * (.85 + .25 * glow)
-            dr.ellipse(((px - rr) * SS, (py - rr) * SS, (px + rr) * SS, (py + rr) * SS), fill=(R_, G_, B_, round(A_ * glow)))
-        for x, y, rad, col in person:  # drawn last, never moves
-            dr.ellipse(((x - rad) * SS, (y - rad) * SS, (x + rad) * SS, (y + rad) * SS), fill=col)
-        frames.append(img.resize((W, W), Image.LANCZOS))
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=MS, loop=0, quality=70, method=6)
-    with Image.open(path) as chk:  # self-check: really animated
-        assert getattr(chk, "n_frames", 1) == FRAMES, "portrait.webp is not animated"
+            person = mm.getpixel((c, r)) >= 77
+            rad = .46 * step if person else .42 * step  # the person reads a touch denser than the scene
+            h_, s_, b_ = colorsys.rgb_to_hsv(*(ch / 255 for ch in C.getpixel((c, r))))
+            col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), min(1, b_ * 1.05)))
+            x, y = pad + (c + .5) * step, pad + (r + .5) * step
+            if person:
+                still.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
+            else:  # background: scattered into groups that float and breathe out of step with each other
+                h = (r * 73856093 ^ c * 19349663) % 997
+                groups[h % 12].append(f'<circle class="b" cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
+    W = S + 2 * pad
+    body = []  # no backdrop: the dots sit straight on the page
+    css = (".b{transform-box:fill-box;transform-origin:center}")
+    for j, grp in enumerate(groups):
+        a = j * 2.39996  # golden-angle spread of drift directions
+        dx, dy = 2.2 * math.cos(a), 2.2 * math.sin(a)
+        dur, br = 6 + j % 5, 5 + j % 4
+        css += (f".f{j}{{animation:f{j} {dur}s ease-in-out infinite;animation-delay:-{j * .8:.1f}s}}"
+                f"@keyframes f{j}{{50%{{transform:translate({dx:.1f}px,{dy:.1f}px)}}}}"
+                f".f{j} .b{{animation:br {br}s ease-in-out infinite;animation-delay:-{j * .55:.2f}s}}")
+        body.append(f'<g class="f{j}">{"".join(grp)}</g>')
+    body.append("".join(still))  # the person, drawn last and never animated
+    style = css + "@keyframes br{0%,100%{transform:scale(.72);opacity:.7}50%{transform:scale(1.08);opacity:1}}"
+    return svg(W, W, "".join(body), "Portrait of Nikhil Swami in the desert, drawn in colored dots that float and breathe", style, crisp=False)
 
 
 REPO = ["yyyyyyy.", "y.....y.", "y.sss.y.", "y.....y.", "y.sss.y.", "y.....y.", "yyyyyyy.", ".y.y...."]
@@ -454,12 +427,13 @@ if __name__ == "__main__":
     out = ROOT / "assets"
     out.mkdir(exist_ok=True)
     for old in out.glob("*.svg"):  # generated files only; user files (pdf/png) stay
-        old.unlink()
+        if old.name != "portrait.svg":  # its source photo is not in the repo; keep the committed copy
+            old.unlink()
     files = {"repo.svg": repo_icon(), "banner.svg": banner(), "footer.svg": footer(), "three-cs.svg": three_cs()}
     files |= {f"link-{k}.svg": link_tile(*v) for k, v in LINKS.items()}
     files |= {f"h-{k}.svg": heading_icon(v) for k, v in HICONS.items()}
-    if (ROOT / "logos" / "portrait-src.jpg").exists():  # source photo is private; keep the committed PNG otherwise
-        portrait(out / "portrait.webp")
+    if (ROOT / "logos" / "portrait-src.jpg").exists():
+        files["portrait.svg"] = portrait()
     files |= {"logo-sns.svg": mono_logo("S", CORAL), "logo-fraazo.svg": mono_logo("F", "#2fa36b")}
     for key in ("onsite", "nowfloats", "sns", "fraazo"):
         src = ROOT / "logos" / f"{key}.png"
