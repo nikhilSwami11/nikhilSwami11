@@ -287,7 +287,7 @@ STACK_TABLE = [
     ("Mobile & Web", [("Flutter", "flutter", "02569B"), ("Dart", "dart", "0175C2"), ("React", "react", "61DAFB"),
                       ("Next.js", "nextdotjs", "f4f1ea"), ("TypeScript", "typescript", "3178C6"), ("Firebase", "firebase", "FFCA28")]),
     ("Data", [("PostgreSQL", "postgresql", "bcd8fd"), ("MySQL", "mysql", "bcd8fd"), ("Redis", "redis", "FF4438"), ("Neo4j", "neo4j", "4581C3")]),
-    ("Cloud & DevOps", [("AWS", "si-amazonaws", "FF9900"), ("Azure", "si-microsoftazure", "0078D4"), ("Docker", "docker", "2496ED"),
+    ("Cloud & DevOps", [("AWS", "", ""), ("Azure", "si-microsoftazure", "0078D4"), ("Docker", "docker", "2496ED"),
                         ("Kubernetes", "kubernetes", "326CE5"), ("GitHub Actions", "githubactions", "2088FF")]),
 ]
 
