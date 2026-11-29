@@ -21,13 +21,13 @@
   <p>Move your cursor or finger over the dots. <a href="https://github.com/nikhilSwami11">Back to GitHub</a></p>
 </main>
 <script>
-const DOTS = /*DOTS*/[];   // [x, y, r, color, isFace] in SVG units, filled in by gen.py; face dots never move
+const DOTS = /*DOTS*/[];   // [x, y, r, color, isPerson] in SVG units, filled in by gen.py; only the background moves
 const SIZE = /*SIZE*/0;
 const RADIUS = 50, PUSH = 18, EASE = 0.15;  // simple: dots slide out of the way and ease straight back, no bounce
 
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const pts = DOTS.map(([x, y, r, c, face]) => ({ hx: x, hy: y, x, y, r, c, face }));
+const pts = DOTS.map(([x, y, r, c, fixed]) => ({ hx: x, hy: y, x, y, r, c, fixed }));
 let mx = -1e9, my = -1e9, dpr = 1;
 
 function resize() {
@@ -49,7 +49,7 @@ function frame() {
   for (const p of pts) {
     let tx = p.hx, ty = p.hy;  // where the dot wants to be: home, or pushed off the cursor
     const dx = p.hx - mx, dy = p.hy - my, d = Math.hypot(dx, dy);
-    if (!still && !p.face && d < RADIUS) {
+    if (!still && !p.fixed && d < RADIUS) {
       const k = (1 - d / RADIUS) * PUSH / (d || 1);
       tx += dx * k; ty += dy * k;
     }
