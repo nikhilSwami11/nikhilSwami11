@@ -296,14 +296,17 @@ def portrait():
     GitHub shows README SVGs as plain images, so hover effects are impossible; motion is self-running."""
     from PIL import Image, ImageFilter
     src, mask = ROOT / "logos" / "portrait-src.jpg", ROOT / "logos" / "portrait-mask.png"
-    im = Image.open(src).convert("L")
-    m = Image.open(mask).convert("L").resize(im.size, Image.LANCZOS)
+    import colorsys
+    rgb = Image.open(src).convert("RGB")
+    m = Image.open(mask).convert("L").resize(rgb.size, Image.LANCZOS)
     box = (70, 50, 420, 400)  # head and shoulders in the 460px avatar
-    L = im.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
+    rgb = rgb.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
+    L = rgb.convert("L")
     m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
     inside = sorted(L.getpixel((x, y)) for y in range(0, L.height, 3) for x in range(0, L.width, 3) if m.getpixel((x, y)) > 128)
     lo, hi = inside[len(inside) // 50], inside[-len(inside) // 100]
     N, S, pad, BANDS = 80, 320, 20, 16
+    C = rgb.resize((N, N), Image.LANCZOS)
     step = S / N
     g, mm = L.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
     cols, edge = [[] for _ in range(BANDS)], []
@@ -312,8 +315,10 @@ def portrait():
             if mm.getpixel((c, r)) < 77:
                 continue
             v = max(0, min(1, (g.getpixel((c, r)) - lo) / (hi - lo)))
-            rad = (0.16 + 0.84 * v ** 0.9) * step * 0.52
-            col = "#ffe08a" if v > .72 else GOLD if v > .5 else CORAL if v > .3 else INDIGO_L if v > .15 else INDIGO
+            rad = (0.62 + 0.38 * v) * step * 0.5
+            h_, s_, b_ = colorsys.rgb_to_hsv(*(ch / 255 for ch in C.getpixel((c, r))))
+            # the photo's own color; only the black sweater gets lifted so it shows on black
+            col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), max(min(1, b_ * 1.18), .28)))
             x, y = pad + (c + .5) * step, pad + (r + .5) * step
             cols[c * BANDS // N].append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
             if v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
