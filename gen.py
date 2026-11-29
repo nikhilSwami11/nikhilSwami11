@@ -291,15 +291,15 @@ def heading_icon(rows):
 
 # ---------- About portrait: the profile photo as floating colored dots ----------
 def portrait():
-    """Whole-photo halftone in the photo's own colors; the Vision mask marks the person. Columns of dots bob in a slow wave
-    and a few loose dots drift up off the shoulders. Every frame is fully drawn, so a still is never blank.
+    """Photo halftone (sky to shoulders) in the photo's own colors; the Vision mask marks the person.
+    Columns of dots bob in a wave, some dots wander out of place and back, loose dots drift off the hair. Every frame is fully drawn, so a still is never blank.
     GitHub shows README SVGs as plain images, so hover effects are impossible; motion is self-running."""
     from PIL import Image, ImageFilter
     src, mask = ROOT / "logos" / "portrait-src.jpg", ROOT / "logos" / "portrait-mask.png"
     import colorsys
     rgb = Image.open(src).convert("RGB")
     m = Image.open(mask).convert("L").resize(rgb.size, Image.LANCZOS)
-    box = (0, 0, 460, 460)  # the whole photo: sky, mountains, flowers and person
+    box = (90, 0, 410, 320)  # zoomed: sky down to the shoulders, raised arm included
     rgb = rgb.crop(box).filter(ImageFilter.UnsharpMask(3, 120, 2))
     L = rgb.convert("L")
     m = m.crop(box).filter(ImageFilter.GaussianBlur(1.5))
@@ -309,7 +309,7 @@ def portrait():
     C = rgb.resize((N, N), Image.LANCZOS)
     step = S / N
     g, mm = L.resize((N, N), Image.LANCZOS), m.resize((N, N), Image.LANCZOS)
-    cols, edge = [[] for _ in range(BANDS)], []
+    cols, edge, roam = [[] for _ in range(BANDS)], [], [[] for _ in range(16)]
     for r in range(N):
         for c in range(N):
             person = mm.getpixel((c, r)) >= 77
@@ -319,17 +319,26 @@ def portrait():
             # the photo's own color; only the black sweater gets lifted so it shows on black
             col = "#%02x%02x%02x" % tuple(round(ch * 255) for ch in colorsys.hsv_to_rgb(h_, min(1, s_ * 1.1), min(1, b_ * 1.05)))
             x, y = pad + (c + .5) * step, pad + (r + .5) * step
-            cols[c * BANDS // N].append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>')
+            dot = f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{rad:.2f}" fill="{col}"/>'
+            h = (r * 73856093 ^ c * 19349663) % 1000  # deterministic pick
+            (roam[h % 16] if h < (90 if person else 160) else cols[c * BANDS // N]).append(dot)  # some dots wander off and back; fewer on the face
             if person and v > .45 and mm.getpixel((c, max(0, r - 2))) < 77:
                 edge.append((x, y, col))  # top silhouette: where loose dots lift off
     W = S + 2 * pad
     body = []  # no backdrop: the dots sit straight on the page
     for i, band in enumerate(cols):
         body.append(f'<g class="fl" style="animation-delay:-{i * .14:.2f}s">{"".join(band)}</g>')
+    roam_css = ""
+    for j, grp in enumerate(roam):
+        a = j * 2.39996  # golden-angle spread of directions
+        dx, dy = 9 * math.cos(a), 9 * math.sin(a)
+        roam_css += (f".r{j}{{animation:r{j} {6 + j % 5}s ease-in-out infinite;animation-delay:-{j * .9:.1f}s}}"
+                     f"@keyframes r{j}{{0%,62%,100%{{transform:none}}80%{{transform:translate({dx:.1f}px,{dy:.1f}px)}}}}")
+        body.append(f'<g class="r{j}">{"".join(grp)}</g>')
     for k, (x, y, col) in enumerate(edge[:: max(1, len(edge) // 22)]):
         body.append(f'<circle class="pt" style="animation-delay:-{k * .7 % 6:.1f}s;animation-duration:{5 + k % 4}s" '
                     f'cx="{x:.1f}" cy="{y:.1f}" r="{1.2 + k % 3 * .5:.1f}" fill="{col}"/>')
-    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-1.5px)}}"
+    style = (".fl{animation:fl 5.6s ease-in-out infinite}@keyframes fl{50%{transform:translate(1.5px,-3px)}}" + roam_css +
              ".pt{opacity:0;animation:pt linear infinite}"
              "@keyframes pt{0%{opacity:0;transform:none}15%{opacity:.9}100%{opacity:0;transform:translate(6px,-34px)}}")
     return svg(W, W, "".join(body), "Portrait of Nikhil Swami in the desert, drawn in floating colored dots", style, crisp=False)
